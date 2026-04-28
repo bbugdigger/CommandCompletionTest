@@ -1,12 +1,45 @@
 # Command Completion - Exploratory Testing Documentation
 
 **Feature:** Command Completion (IntelliJ IDEA)  
-**Date:** 2026-04-27
+**Date:** 2026-04-28
 **Tester:** Marko Mladenovic 
 **IDEA Version:** 2026.1  
 **Build:** `#IU-261.23567.138, built on April 23, 2026`  
 **OS:** Windows 11  
 **JDK:** 21  
+
+---
+
+## Overall Assessment
+
+Core command completion is solid: invocation, dismissal, filtering, navigation, refactoring, and read-only behavior all work as documented (55/68 pass, ~81%).
+
+The most significant gap is **framework-specific suggestions for Spring** — the documentation explicitly advertises Spring bean-wiring suggestions, but 5 of 7 Spring test cases produced no Spring-aware actions at all (TestCase-11.1, 11.2, 11.4, 11.5, 11.6). 
+
+Several common IDE actions are also absent from the `..` popup despite being available via the regular Generate / Alt+Enter menus — notably Implement/Override methods, Inline Variable, and structural quick-fixes for raw types and unchecked casts. 
+
+One concrete defect: typing `..` while text is selected silently overwrites the selection (TestCase-9.4), which can destroy work without warning. 
+
+Overall the feature is usable day-to-day but feels incomplete around code-generation parity and framework integration.
+
+---
+
+## Areas Covered
+
+| # | Area | TCs | Pass | Fail |
+|---|------|-----|------|------|
+| 1 | Invocation mechanisms | 13 | 13 | 0 |
+| 2 | Code generation commands | 10 | 8 | 2 |
+| 3 | Quick-fixes and intentions | 7 | 5 | 2 |
+| 4 | Code transformations | 4 | 3 | 1 |
+| 5 | Block-level operations | 5 | 4 | 1 |
+| 6 | Refactoring commands | 5 | 5 | 0 |
+| 7 | Navigation commands | 4 | 3 | 1 |
+| 8 | Read-only file behavior | 5 | 5 | 0 |
+| 9 | Edge cases | 6 | 5 | 1 |
+| 10 | Settings verification | 2 | 2 | 0 |
+| 11 | Spring framework integration | 7 | 2 | 5 |
+| **Total** | | **68** | **55** | **13** |
 
 ---
 
@@ -38,8 +71,6 @@
 - **Expected:** Regular completion appears; check if command completion items appear alongside or as separate group
 - **Actual:** As expected
 - **Status:** PASS
-
-### There is also a case if cursor is after EmptyPlayground() and we type `.` first the class methods will apear but after second dot then the context aware pop-up will apear
 
 ### TestCase-1.3: Single dot on empty line
 - **File:** Any `.java` file
@@ -260,7 +291,7 @@
 
 ## Area 4: Code Transformations
 
-### TestCase-4.3: Inline Variable
+### TestCase-4.1: Inline Variable
 - **File:** OrderProcessor.java
 - **Precondition:** `double itemTotal = ...` variable exists in calculateTotal()
 - **Steps:** Place cursor on `itemTotal`, type `..`
@@ -268,7 +299,7 @@
 - **Actual:** Doesnt show the option
 - **Status:** FAIL
 
-### TestCase-4.4: Reformat badly formatted code
+### TestCase-4.2: Reformat badly formatted code
 - **File:** DataService.java
 - **Precondition:** File has intentionally bad formatting
 - **Steps:** Type `..`, look for "Reformat Code" or "Reformat File"
@@ -276,7 +307,7 @@
 - **Actual:** As expected
 - **Status:** PASS
 
-### TestCase-4.5: Convert for-each to stream
+### TestCase-4.3: Convert for-each to stream
 - **File:** DataService.java
 - **Precondition:** processData() has a for-each loop that could be a stream
 - **Steps:** Place cursor on the for-each loop, type `..`
@@ -284,7 +315,7 @@
 - **Actual:** As expected
 - **Status:** PASS
 
-### TestCase-4.6: Convert old-style switch to enhanced switch
+### TestCase-4.4: Convert old-style switch to enhanced switch
 - **File:** DataService.java
 - **Precondition:** categorize() has old-style switch statement
 - **Steps:** Place cursor on `switch`, type `..`
@@ -454,35 +485,35 @@
 - **Actual:** For some fields i have option to make them final, in methods i have option to surround with some code block
 - **Status:** PASS
 
-### TestCase-9.3: Between method declarations
+### TestCase-9.2: Between method declarations
 - **File:** Any `.java` file
 - **Steps:** Place cursor on blank line between two methods, type `..`
 - **Expected:** Should offer class-level commands (generate methods, etc.)
 - **Actual:** As expected
 - **Status:** PASS
 
-### TestCase-9.4: On annotation
+### TestCase-9.3: On annotation
 - **File:** ShapeHierarchy.java
 - **Steps:** Place cursor on `@Override` annotation, type `..`
 - **Expected:** Check what commands are available
 - **Actual:** I get "Annotate overriding methods as @Override" command
 - **Status:** PASS
 
-### TestCase-9.5: With text selected
+### TestCase-9.4: With text selected
 - **File:** OrderProcessor.java
 - **Steps:** Select a large block of code (entire method body), then type `..`
 - **Expected:** Selection-aware commands appear (extract method, surround with)
 - **Actual:** Actually the selected block of code get overriden by `..`
 - **Status:** FAIL
 
-### TestCase-9.6: On brace characters
+### TestCase-9.5: On brace characters
 - **File:** Any `.java` file
 - **Steps:** Place cursor on a `{` or `}`, type `..`
 - **Expected:** Check context detection -- should relate to the enclosing construct
 - **Actual:** Yes, first commands shown are related to enclosing construct
 - **Status:** PASS
 
-### TestCase-9.8: Numeric literal followed by dots
+### TestCase-9.6: Numeric literal followed by dots
 - **File:** Any `.java` file
 - **Steps:** Type `int x = 1..` (cursor after `1.`)
 - **Expected:** Check if this triggers command completion or creates a conflict with numeric literal parsing
@@ -493,15 +524,76 @@
 
 ## Area 10: Settings Verification
 
-### TestCase-10.2: Disable Command Completion
+### TestCase-10.1: Disable Command Completion
 - **Steps:** Uncheck "Enable command completion", apply, type `..` in a `.java` file
 - **Expected:** `..` inserts literal dots, no popup appears
 - **Actual:** As expected
 - **Status:** PASS
 
-### TestCase-10.3: Re-enable Command Completion
+### TestCase-10.2: Re-enable Command Completion
 - **Steps:** Check "Enable command completion" again, apply, type `..`
 - **Expected:** Command completion popup appears again
+- **Actual:** As expected
+- **Status:** PASS
+
+---
+
+## Area 11: Spring Framework Integration
+
+This area tests the documented behavior: *"Framework-specific suggestions: when working with frameworks like Spring, IntelliJ IDEA may suggest relevant actions, for example, Spring bean wiring."*
+
+**Setup:** Spring 6.1 dependencies (`spring-context`, `spring-web`) are on the classpath. Example classes live in `src/main/java/org/example/spring/`. Requires IntelliJ IDEA Ultimate (Spring plugin enabled).
+
+### TestCase-11.1: Add Spring stereotype annotation to plain class
+- **File:** IncompleteSpringService.java
+- **Precondition:** Class has no Spring stereotype annotation
+- **Steps:** Place cursor on the class name `IncompleteSpringService`, type `..`
+- **Expected:** Command completion offers Spring-specific suggestions such as "Annotate class with @Service" / "@Component" / "@Repository"
+- **Actual:** Doesnt show any Spring specific suggestions
+- **Status:** FAIL
+
+### TestCase-11.2: Suggest @Autowired field for known bean
+- **File:** IncompleteSpringService.java
+- **Precondition:** Class is annotated as `@Service`, no field for `MessageService` exists
+- **Steps:** Place cursor inside class body (above `processMessage`), type `..`
+- **Expected:** Offers a Spring bean wiring suggestion such as "Inject dependency" or "Add @Autowired field" listing known beans (`MessageService`)
+- **Actual:** Doesnt show any Spring specific suggestions
+- **Status:** FAIL
+
+### TestCase-11.3: Generate constructor injection
+- **File:** UserController.java
+- **Precondition:** `messageService` is injected as a `@Autowired` field
+- **Steps:** Place cursor on the class body, type `..`, look for constructor generation
+- **Expected:** Offers "Generate constructor" that produces a constructor injecting `messageService` (or offers "Convert field injection to constructor injection")
+- **Actual:** As expected
+- **Status:** PASS
+
+### TestCase-11.4: Generate @Bean method in @Configuration class
+- **File:** AppConfig.java
+- **Precondition:** Class has a `@Bean messageService()` but no bean for `UserController`
+- **Steps:** Place cursor inside the class body below the existing `@Bean` method, type `..`
+- **Expected:** Offers "Generate @Bean method" (or similar Spring-aware generation suggestion)
+- **Actual:** There are no Spring specific suggestions
+- **Status:** FAIL
+
+### TestCase-11.5: Navigate to bean definition
+- **File:** UserController.java
+- **Steps:** Place cursor on the `messageService` field reference, type `..`
+- **Expected:** Offers a navigation command pointing to the bean definition (the `@Service`-annotated `MessageService` class) or to the `@Bean` factory method in `AppConfig`
+- **Actual:** There are no Spring specific suggestions
+- **Status:** FAIL
+
+### TestCase-11.6: Suggest @RequestMapping path completion / mapping action on controller
+- **File:** UserController.java
+- **Steps:** Place cursor inside the class body of `UserController` (a `@RestController`), type `..`
+- **Expected:** Offers Spring-MVC-aware suggestions such as "Generate request mapping method" or quick navigation to URL mappings view
+- **Actual:** There are no Spring specific suggestions
+- **Status:** FAIL
+
+### TestCase-11.7: Rename autowired bean updates references
+- **File:** MessageService.java
+- **Steps:** Place cursor on the class name `MessageService`, type `..`, choose "Rename" and rename to `MessagingService`
+- **Expected:** Rename refactoring updates the `@Autowired` field type in `UserController`, the `@Bean` factory method in `AppConfig`, and the file itself — Spring references stay consistent
 - **Actual:** As expected
 - **Status:** PASS
 
@@ -511,39 +603,8 @@
 
 ## Session Summary
 
-**Test Cases Executed:** __ / 65  
-**Passed:** __  
-**Failed:** __  
-**Blocked:** __  
-**Skipped:** __  
-
-**Bugs Filed:** __  
-- Critical: __  
-- Major: __  
-- Minor: __  
-- Trivial: __  
-
-### Key Findings
-1. 
-2. 
-3. 
-
-### Areas Covered
-- [x] Invocation mechanisms (14 TCs)
-- [x] Code generation commands (10 TCs)
-- [x] Quick-fixes and intentions (7 TCs)
-- [x] Code transformations (6 TCs)
-- [x] Block-level operations (7 TCs)
-- [x] Refactoring commands (5 TCs)
-- [x] Navigation commands (4 TCs)
-- [x] Read-only file behavior (5 TCs)
-- [x] Edge cases (9 TCs)
-- [x] Settings verification (6 TCs)
-
-### Suggested Directions for Deeper Testing
-1. 
-2. 
-3. 
-
-### Overall Assessment
-[2-3 sentences on the quality of the Command Completion feature]
+**Test Cases Executed:** 68 / 68  
+**Passed:** 55  
+**Failed:** 13  
+**Blocked:** 0  
+**Skipped:** 0  
