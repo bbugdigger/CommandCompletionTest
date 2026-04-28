@@ -8,7 +8,7 @@ public class EmptyPlayground {
 
     // Place cursor on empty line below to test suggestions in empty method body:
     public void emptyMethod() {
-        
+
     }
 
     public void methodWithString() {
